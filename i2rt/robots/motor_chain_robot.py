@@ -391,10 +391,11 @@ class MotorChainRobot(Robot):
             if elapsed_time >= 10.0:
                 control_frequency = iteration_count / elapsed_time
                 # Overwrite the current line with the new frequency information
-                logging.info(f"{self}: Grav Comp Control Frequency: {control_frequency:.2f} Hz")
+                logging.info("%s: Grav Comp Control Frequency: %.2f Hz", self, control_frequency)
                 if control_frequency < 100:
                     logging.warning(
-                        f"{self}: Gravity compensation control loop is slow, current frequency: {control_frequency:.2f} Hz"
+                        "%s: Gravity compensation control loop is slow, current frequency: %.2f Hz",
+                        self, control_frequency,
                     )
                 # Reset the counter and timer
                 last_time = current_time
@@ -624,9 +625,8 @@ class MotorChainRobot(Robot):
         elif self.use_gravity_comp:
             q = joint_state.pos[: self._gripper_index] if self._gripper_index is not None else joint_state.pos
             t = self.kdl.compute_inverse_dynamics(q, np.zeros(q.shape), np.zeros(q.shape))
-            # print gravity torque to 2f
             if not np.all(np.isfinite(t)) or np.max(np.abs(t)) > 25.0:
-                print([f"{s:.2f}" for s in t])
+                logging.error("Invalid gravity compensation torques: %s", t)
                 raise RuntimeError(f"{self}: too large torques")
             if self._gripper_index is None:
                 return self.kdl.compute_inverse_dynamics(q, np.zeros(q.shape), np.zeros(q.shape))
@@ -824,7 +824,7 @@ class MotorChainRobot(Robot):
             self.motor_chain.close()
         finally:
             self.stop_mcap_recording()
-        print("Robot closed with all torques set to zero.")
+        logging.info("Robot closed with all torques set to zero.")
 
     def update_kp_kd(self, kp: np.ndarray, kd: np.ndarray) -> None:
         assert kp.shape == self._kp.shape == kd.shape

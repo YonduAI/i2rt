@@ -706,7 +706,9 @@ class DMChainCanInterface(MotorChain):
                     if step_time_exceed_count > 0 and curr_time - report_start_time >= self._report_interval:
                         mean_step_time = step_time_sum / step_time_count if step_time_count > 0 else 0.0
                         logging.info(
-                            f"[{self} {self._report_interval}s Report] step_time > {EXPECTED_CONTROL_PERIOD}s: {step_time_exceed_count} times, mean step_time: {mean_step_time:.6f} s, max step_time: {max_step_time:.6f} s"
+                            "[%s %ss Report] step_time > %ss: %d times, mean step_time: %.6f s, max step_time: %.6f s",
+                            self, self._report_interval, EXPECTED_CONTROL_PERIOD, step_time_exceed_count,
+                            mean_step_time, max_step_time,
                         )
                         step_time_exceed_count = 0
                         step_time_sum = 0.0
@@ -755,9 +757,9 @@ class DMChainCanInterface(MotorChain):
                     self._rate_recorder.track()
                 except Exception as e:
                     self.fault_error = str(e)
-                    print(f"DM Error in control loop: {e}")
                     self.running = False
-                    raise e
+                    logging.error("DM Error in control loop: %s", e)
+                    raise
 
     def _try_recover_motors(self, motor_feedback: Optional[List[MotorInfo]] = None, max_retries: int = 3) -> bool:
         """Attempt to recover motors that report errors.

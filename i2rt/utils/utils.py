@@ -45,7 +45,7 @@ class RateRecorder:
         elapsed_time = time.time() - self.last_report_time
         rate = self.iteration_count / elapsed_time if elapsed_time > 0 else 0
         self.last_rate = rate
-        logging.info(f"{self.name} Total rate: {rate:.2f} iterations per second over {elapsed_time:.2f} seconds.")
+        logging.info("%s Total rate: %.2f iterations per second over %.2f seconds.", self.name, rate, elapsed_time)
         return rate
 
     def track(self) -> None:
