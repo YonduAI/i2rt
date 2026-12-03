@@ -39,6 +39,7 @@ from i2rt.motor_config_tool.dm_motor_registers import (
     _resolve_spec,
     _value_to_bytes,
     format_value,
+    read_register,
     save_register_to_flash,
     value_fault,
     write_register,
@@ -239,9 +240,14 @@ def test_a_read_still_requires_this_transactions_own_echo() -> None:
     mine = bytearray([1, 0, 0x33, spec.addr]) + _value_to_bytes(spec, math.pi)
     can_if = _FakeCan([foreign, mine])
 
-    from i2rt.motor_config_tool.dm_motor_registers import read_register
-
     assert read_register(can_if, 1, DMRegAddr.PMAX) == pytest.approx(math.pi, abs=1e-6)
+
+
+def test_read_register_respects_a_short_diagnostic_retry_budget() -> None:
+    can_if = _FakeCan([None, None])
+    with pytest.raises(RuntimeError, match="motor 2"):
+        read_register(can_if, 2, DMRegAddr.MST_ID, max_retry=2)
+    assert can_if.sent == [[2, 0, 0x33, 7, 0, 0, 0, 0]] * 2
 
 
 def test_format_register_table_lists_every_register() -> None:

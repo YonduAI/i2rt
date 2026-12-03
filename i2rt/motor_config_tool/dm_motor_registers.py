@@ -393,11 +393,13 @@ def _tx_rx(
     raise RuntimeError(f"Failed CAN exchange for motor {motor_id}")
 
 
-def read_register(can_if: RawCanInterface, motor_id: int, reg: str | int | DMRegAddr) -> Scalar:
-    """Read one register's current value from RAM."""
+def read_register(
+    can_if: RawCanInterface, motor_id: int, reg: str | int | DMRegAddr, *, max_retry: int = 20
+) -> Scalar:
+    """Read one register from RAM, with a bounded number of attempts."""
     spec = _resolve_spec(reg)
     data = [motor_id, 0x00, CMD_READ, spec.addr, 0x00, 0x00, 0x00, 0x00]
-    message = _tx_rx(can_if, motor_id, data)
+    message = _tx_rx(can_if, motor_id, data, max_retry=max_retry)
     return _data_to_value(spec, bytearray(message.data))
 
 
