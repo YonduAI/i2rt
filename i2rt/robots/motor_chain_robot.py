@@ -410,8 +410,9 @@ class MotorChainRobot(Robot):
             joint_commands = copy.deepcopy(self._commands)
             stamp = self._position_command_time
             if stamp is not None and time.monotonic() - stamp > 0.05:
-                # A stopped publisher must hold position, never retain velocity feedforward.
+                # A stopped publisher must hold position without motion feedforward.
                 joint_commands.vel[:] = 0.0
+                joint_commands.torques[:] = 0.0
             # Positions already passed IK collision checks; extrapolation can cross that margin.
         with self._state_lock:
             g = self._compute_gravity_compensation(self._joint_state)
@@ -716,6 +717,11 @@ class MotorChainRobot(Robot):
         vel = joint_state["vel"]
         kp = joint_state.get("kp", self._kp)
         kd = joint_state.get("kd", self._kd)
+        torque = joint_state.get("torques")
+        if torque is not None:
+            torque = np.asarray(torque, dtype=float)
+            if torque.shape != (len(self.motor_chain),) or not np.isfinite(torque).all():
+                raise ValueError("Joint torque feedforward requires one finite value per motor")
         with self._command_lock:
             self._position_command_time = time.monotonic()
             self._position_command = pos.copy()
@@ -725,6 +731,8 @@ class MotorChainRobot(Robot):
             self._commands.vel = self._joint_to_motor_vel(self.remapper.to_robot_joint_vel_space(vel))
             self._commands.kp = kp
             self._commands.kd = kd
+            if torque is not None:
+                self._commands.torques[:] = torque
 
     def zero_torque_mode(self) -> None:
         logging.info(f"Entering zero_torque_mode for {self}")

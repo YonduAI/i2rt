@@ -91,6 +91,23 @@ def test_gravity_comp_idle_cannot_resurrect_it_without_a_model() -> None:
     assert robot.use_gravity_comp is False
 
 
+def test_motion_feedforward_is_removed_on_an_expired_or_position_only_command() -> None:
+    robot = _bare_robot(gravity_comp_available=False)
+    robot.use_coulomb_friction = False
+    robot._transmissions = {}
+    robot._joint_limits = None
+    robot._position_velocity = np.zeros(N_MOTORS)
+    robot.remapper = SimpleNamespace(to_robot_joint_pos_space=lambda q: q, to_robot_joint_vel_space=lambda v: v)
+    torque = np.array([3., 0., 0., 0., 0., 0., 0.])
+    state = {"pos": np.zeros(N_MOTORS), "vel": np.ones(N_MOTORS)}
+    robot.command_joint_state({**state, "torques": torque})
+    np.testing.assert_array_equal(_sent_torques(robot), torque)
+    robot._position_command_time -= .10
+    np.testing.assert_array_equal(_sent_torques(robot), np.zeros(N_MOTORS))
+    robot.command_joint_state(state)
+    np.testing.assert_array_equal(_sent_torques(robot), np.zeros(N_MOTORS))
+
+
 @pytest.mark.parametrize("arm", [ArmType.YAM, ArmType.YAM_7DOF_RIGHT], ids=lambda a: a.value)
 def test_sim_zero_torque_lets_the_arm_fall(arm: ArmType) -> None:
     """In sim the regime is visible as motion: held under gravity comp, falling without it.
